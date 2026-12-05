@@ -3,28 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Submit and validate a weather station measurement.">
-  <title>Weather Station System</title>
+  <meta name="description" content="Current weather conditions from Open-Meteo.">
+  <title>Weather Station</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <main class="panel">
-    <p class="eyebrow">WEATHER STATION · ASSIGNMENT 4</p>
-    <h1>Station reading</h1>
-    <p class="intro">Submit a temperature and humidity measurement from your station.</p>
-    <p class="notice"><strong>Data note:</strong> This app has no live weather API. Results are measurements you enter, not current weather data.</p>
-    <form action="/readings" method="post" id="reading-form">
-      <label for="station">Station name</label>
-      <input id="station" name="station" type="text" maxlength="60" required placeholder="e.g. Garden station">
-      <div class="row">
-        <div><label for="temperature">Temperature (°C)</label><input id="temperature" name="temperature" type="number" min="-80" max="60" step="any" required placeholder="21.5"></div>
-        <div><label for="humidity">Humidity (%)</label><input id="humidity" name="humidity" type="number" min="0" max="100" step="1" required placeholder="55"></div>
+  <main class="shell">
+    <header class="topbar"><a class="brand" href="/" aria-label="Weather Station home"><span class="brand-mark">W</span><span>WEATHER STATION</span></a><span class="live-label"><i></i> LIVE CONDITIONS</span></header>
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow">YOUR WEATHER, RIGHT NOW</p>
+      <h1 id="title">A clearer view<br>of the day ahead.</h1>
+      <p class="intro">Look up current conditions for a city anywhere in the world.</p>
+      <form id="weather-form" class="search" novalidate>
+        <label class="sr-only" for="city">City name</label>
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="city" name="city" type="search" maxlength="100" autocomplete="off" placeholder="Search a city, e.g. Pune" required>
+        <button type="submit" id="search-button">Search <span aria-hidden="true">→</span></button>
+      </form>
+      <p id="form-message" class="message" aria-live="polite"></p>
+      <div class="quick-cities" aria-label="Popular cities">
+        <span>TRY</span><button type="button" data-city="Pune">Pune</button><button type="button" data-city="Mumbai">Mumbai</button><button type="button" data-city="Delhi">Delhi</button><button type="button" data-city="London">London</button>
       </div>
-      <button type="submit">Submit reading</button>
-      <p id="form-message" class="form-message" aria-live="polite"></p>
-    </form>
-    <p class="footnote">Server-side validation checks every submitted value.</p>
+    </section>
+    <section id="weather-card" class="weather-card" aria-live="polite" hidden></section>
+    <footer><span>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></span><span>Current conditions · Automatic local time</span></footer>
   </main>
 </body>
 </html>
