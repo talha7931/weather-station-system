@@ -30,7 +30,11 @@ function validateReading(body) {
 
 async function getJson(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(requestTimeout) });
-  if (!response.ok) throw new Error(`Open-Meteo returned HTTP ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`Open-Meteo returned HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 
@@ -65,6 +69,9 @@ app.get('/api/weather', async (req, res, next) => {
       fetchedAt: new Date().toISOString()
     });
   } catch (error) {
+    if (error.status === 429) {
+      return res.status(429).json({ error: 'Open-Meteo rate-limited this server. Retrying directly from your browser.' });
+    }
     if (error.name === 'TimeoutError' || error.name === 'AbortError') {
       return res.status(504).json({ error: 'Weather service timed out. Please try again.' });
     }

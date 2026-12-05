@@ -33,6 +33,31 @@ function renderWeather(data) {
   card.innerHTML = `<div class="weather-head"><div><p class="location">${safe(location)}</p><p class="weather-time">${safe(time)} · local time</p></div><span class="live-label"><i></i> NOW</span></div><div class="weather-main"><span class="weather-icon" aria-hidden="true">${icon}</span><div><div class="temperature">${safe(formatValue(current.temperature_2m, units.temperature_2m))}</div><p class="condition">${safe(description)}</p></div></div><div class="metrics">${metrics.map(([label, value]) => `<div class="metric"><div class="metric-label">${safe(label)}</div><div class="metric-value">${safe(value)}</div></div>`).join('')}</div><p class="attribution">Live data from Open-Meteo · Updated ${safe(new Date(data.fetchedAt).toLocaleTimeString())}</p>`;
   card.hidden = false;
 }
+async function openMeteoWeather(city) {
+  const geocodeUrl = new URL('https://geocoding-api.open-meteo.com/v1/search');
+  geocodeUrl.search = new URLSearchParams({ name: city, count: '1', language: 'en', format: 'json' });
+  const geoResponse = await fetch(geocodeUrl);
+  if (!geoResponse.ok) throw new Error(`Open-Meteo location search failed (HTTP ${geoResponse.status}).`);
+  const place = (await geoResponse.json()).results?.[0];
+  if (!place) throw new Error(`No matching city found for “${city}”.`);
+
+  const forecastUrl = new URL('https://api.open-meteo.com/v1/forecast');
+  forecastUrl.search = new URLSearchParams({
+    latitude: String(place.latitude), longitude: String(place.longitude), timezone: 'auto',
+    current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m'
+  });
+  const weatherResponse = await fetch(forecastUrl);
+  if (!weatherResponse.ok) throw new Error(`Open-Meteo weather request failed (HTTP ${weatherResponse.status}).`);
+  const forecast = await weatherResponse.json();
+  return {
+    location: { name: place.name, region: place.admin1 || '', country: place.country || '', timezone: forecast.timezone || place.timezone },
+    current: forecast.current,
+    units: forecast.current_units,
+    source: 'Open-Meteo',
+    sourceUrl: 'https://open-meteo.com/',
+    fetchedAt: new Date().toISOString()
+  };
+}
 async function search(city) {
   const query = city.trim();
   if (!query) {
@@ -45,8 +70,14 @@ async function search(city) {
   searchButton.textContent = 'Loading…';
   try {
     const response = await fetch(`/api/weather?city=${encodeURIComponent(query)}`, { headers: { Accept: 'application/json' } });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'Weather lookup failed.');
+    let data = await response.json();
+    if (response.status === 429) {
+      message.textContent = 'Using a direct Open-Meteo connection…';
+      data = await openMeteoWeather(query);
+    } else if (!response.ok) {
+      throw new Error(data.error || 'Weather lookup failed.');
+    }
+    message.textContent = '';
     renderWeather(data);
   } catch (error) {
     message.textContent = error.message === 'Failed to fetch' ? 'Could not reach the weather service. Check your connection and try again.' : error.message;
